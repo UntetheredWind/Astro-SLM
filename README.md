@@ -7,9 +7,9 @@ the model hands sky questions to a real sky calculator (Skyfield with NASA JPL p
 - **Laptop:** a fine-tuned Qwen3.5-9B (5.8 GB) in a local chat page. Runs on a 16 GB MacBook Air.
 - **Phone:** a fine-tuned Qwen3.5-2B (1.3 GB) that runs offline in PocketPal.
 
-[![Watch the AstroSLM demo](assets/demo.jpg)](https://huggingface.co/Swastidip/astro-slm/resolve/main/demo.mp4)
+https://github.com/user-attachments/assets/a648123c-ab1d-4bce-9f18-f6983133f356
 
-*Click the picture to watch the 4-minute demo, on a laptop and on a phone.*
+*A 4-minute demo, on a laptop and on a phone.*
 
 Built by team Star Warriors for COSMOTHON 2026 (track: small language model for astronomy).
 
