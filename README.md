@@ -92,7 +92,10 @@ use it for learning, not for "what's up tonight" (it will guess).
 |---|---|---|
 | Astronomy quiz (MMLU astronomy, 152 questions) | 90.1% | 91.4% |
 | Sky questions: calculator filled in correctly (20) | 19/20 | 20/20 |
-| Sky questions in the app: right / partly / wrong (20) | — | 15 / 5 / 0 |
+| Sky answers: right / partly / wrong (20) | 18 / 2 / 0 | 15 / 5 / 0 |
+
+Neither model got a sky question wrong with the calculator. Training fixed the one bad calculator input, but the
+untrained model had more fully right answers.
 
 Phone model (Qwen3.5-2B): quiz 57.2% before training, 71.1% after.
 

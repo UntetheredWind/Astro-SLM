@@ -154,8 +154,11 @@ No router or cloud server is needed.
 |---|---|---|
 | MMLU astronomy | 90.1% | **91.4%** |
 | Sky tool: correct inputs (20) | 19 | **20** |
-| Sky answers in the app (20): right / partly / wrong | — | 15 / 5 / **0** |
+| Sky answers (20): right / partly / wrong | 18 / 2 / **0** | 15 / 5 / **0** |
 | Speed on MacBook Air M4 | 11–18 tok/s | 11–18 tok/s (training doesn't change speed) |
+
+Neither model got a sky question wrong with the calculator. Training fixed the one bad calculator input, but the
+untrained model had more fully right answers.
 
 **Known limits:** dates and counts from memory can be wrong (the Aditya-L1 launch date, Jupiter's moon count).
 It repeats some myths (the Great Wall seen from space). Hinglish output is awkward. Location detection fails on
