@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AstroSLM</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --bg:#14120D; --panel:#1E1B13; --raised:#2A2619; --line:#3D3725; --text:#FFF4D6; --muted:#C9BC94;
+        --user:#F5D76E; --on-user:#1A1608; --good:#9BD49A; --bad:#FF8F7A; --warn:#FF9F43; }  /* "Night lamp" */
+* { box-sizing:border-box; margin:0; }
+body { height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--text);
+       font:18px/1.55 -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+button, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:2px solid var(--good); outline-offset:2px; }
+header { display:flex; align-items:center; gap:18px; padding:12px 24px; background:var(--panel);
+         border-bottom:1px solid var(--line); flex-wrap:wrap; }
+h1 { font-size:21px; font-weight:650; color:var(--user); }
+#net { font-size:15px; color:var(--muted); }
+#net b { color:var(--good); font-weight:600; }
+#loc { margin-left:auto; }
+#new, #loc, #online, #calc { background:none; border:1px solid var(--line); border-radius:8px; padding:5px 14px; font-size:15px; }
+#new:hover, #loc:hover, #online:hover, #calc:hover, .ask:hover { background:var(--raised); }
+#online.on { border-color:var(--good); color:var(--good); }
+#calc.off { border-color:var(--warn); color:var(--warn); font-weight:600; }
+.meta a { color:var(--good); }
+main { flex:1; overflow-y:auto; }
+#log { max-width:860px; margin:0 auto; padding:28px 24px; display:flex; flex-direction:column; gap:14px; }
+#start { margin-top:8vh; }
+#start h2 { font-size:30px; line-height:1.25; font-weight:650; text-wrap:balance; }
+#start p { color:var(--muted); margin:8px 0 22px; }
+#asks { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:10px; }
+.ask:hover { border-color:var(--user); }
+.ask { text-align:left; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:13px 16px; }
+.user { align-self:flex-end; max-width:80%; background:var(--user); color:var(--on-user); border-radius:16px 16px 4px 16px; padding:10px 16px;
+        white-space:pre-wrap; overflow-wrap:anywhere; }
+.bot { max-width:68ch; white-space:pre-wrap; overflow-wrap:anywhere; }
+.bot.wait::after { content:"Thinking…"; color:var(--muted); }
+.sky + .bot.wait::after { content:"Reading the numbers…"; }
+.meta { font-size:14.5px; color:var(--muted); font-variant-numeric:tabular-nums; margin-bottom:12px; }
+.err { color:var(--bad); }
+.sky { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 18px; font-size:16px;
+       overflow-x:auto; }
+.sky h3 { font-size:16px; color:var(--good); font-weight:600; }
+.sky p { color:var(--muted); }
+.sky .note { font-size:14px; margin-top:10px; white-space:normal; }
+table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+th { text-align:left; font-weight:500; color:var(--muted); }
+th, td { padding:5px 14px 5px 0; border-top:1px solid var(--line); }
+tr.up td:nth-child(-n+2) { color:var(--good); font-weight:600; }
+form { max-width:860px; width:100%; margin:0 auto; padding:12px 24px 20px; display:flex; gap:10px; align-items:flex-end; }
+textarea { flex:1; resize:none; max-height:160px; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+           padding:12px 16px; field-sizing:content; }
+textarea::placeholder { color:var(--muted); }
+#send { background:var(--user); color:var(--on-user); border:0; border-radius:12px; padding:13px 24px; font-weight:600; min-width:92px; }
+/* phones: the header took a third of the screen and the sky table ran off the edge */
+@media (max-width:600px) {
+  body { font-size:16px; }
+  header { gap:6px 8px; padding:8px 12px; }
+  h1 { font-size:18px; }
+  #net { font-size:13px; flex-basis:100%; order:1; }
+  #new, #loc, #online, #calc { font-size:13px; padding:3px 9px; order:2; }
+  #loc { margin-left:0; }
+  #log { padding:14px 12px; gap:10px; }
+  #start { margin-top:2vh; }
+  #start h2 { font-size:22px; }
+  #asks { grid-template-columns:1fr; gap:8px; }
+  .ask { padding:9px 12px; }
+  .user { max-width:88%; padding:8px 13px; }
+  .sky { padding:10px 12px; font-size:14px; }
+  .sky .note { font-size:12.5px; }
+  table { white-space:normal; }
+  th, td { padding:4px 8px 4px 0; vertical-align:top; }
+  .meta { font-size:13px; }
+  form { padding:8px 12px 12px; gap:8px; }
+  textarea { padding:10px 12px; }
+  #send { padding:10px 16px; min-width:0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>AstroSLM</h1>
+  <span id="net" role="status"></span>
+  <button id="online" type="button"></button>
+  <button id="calc" type="button"></button>
+  <button id="loc" type="button"></button>
+  <button id="new" type="button">New chat</button>
+</header>
+<main><div id="log" aria-live="polite"></div></main>
+<form id="form">
+  <textarea id="q" rows="1" aria-label="Your question" placeholder="Ask an astronomy question"></textarea>
+  <button id="send">Ask</button>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+const ASKS = ["What planets can I see from Ahmedabad tonight at 9 pm?", "Is Jupiter visible from London tomorrow at 10 pm?",
+              "Why do stars twinkle but planets mostly don't?", "Which telescope should a beginner buy first?"];
+let chat = [], running = null;   // running = AbortController while an answer is streaming
+const sent = []; let back = 0;   // questions asked, for Up/Down recall; back = how many steps back we are
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+// Always textContent, never innerHTML. **bold** is the only markdown the model uses.
+function showText(node, text) {
+  node.replaceChildren(...text.trim().split(/\*\*(.+?)\*\*/gs).map((s, i) => i % 2 ? el("strong", "", s) : s));
+}
+// Internet switch: saved, default off. Calculator switch: not saved, so a forgotten Off can't spoil the next demo.
+let online = localStorage.getItem("online") === "1", calculator = true;
+function net() {
+  const local = ["127.0.0.1", "localhost"].includes(location.hostname);  // judges open it through the public link
+  const b = el("b", "", local ? "Running on this laptop" : "Running on our laptop, not the cloud");
+  $("net").replaceChildren(b, " · " + (!online ? "Not using the internet" : navigator.onLine ?
+    "Looks things up on Wikipedia when it helps" : "Internet switch is on, but there is no connection"));
+  $("online").textContent = "Internet: " + (online ? "On" : "Off");
+  $("online").classList.toggle("on", online);
+  $("calc").textContent = "Sky calculator: " + (calculator ? "On" : "Off");
+  $("calc").classList.toggle("off", !calculator);
+}
+$("online").onclick = () => { online = !online; localStorage.setItem("online", online ? "1" : "0"); net(); };
+$("calc").onclick = () => { calculator = !calculator; net(); };
+// Saved in this browser only, so it keeps working after Wi-Fi goes off. Rounded to about 1 km.
+let here = JSON.parse(localStorage.getItem("here") || "null");
+function loc(msg) {
+  $("loc").textContent = msg || (here ? `Location: ${here.lat}, ${here.lon} (forget)` : "Location: Kolkata (use mine)");
+}
+// Resolves to true once `here` is set; otherwise to a sentence saying why not and what to do.
+const WHY = { 1: "the browser blocked it. Click the icon at the left of the address bar and allow Location.",
+  2: "this computer would not give a position. On a Mac: System Settings > Privacy & Security > Location Services, turn it on for your browser.",
+  3: "it took too long." };
+function findMe() {
+  loc("Finding you…");
+  return new Promise(done => {
+    if (!navigator.geolocation) return done("this browser can't share a location."), loc();
+    navigator.geolocation.getCurrentPosition(p => {
+      here = { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) };
+      localStorage.setItem("here", JSON.stringify(here)); loc(); done(true);
+    }, e => { loc("No location, using Kolkata"); done((WHY[e.code] || "") + ` (browser said: ${e.code} ${e.message})`); },
+    { timeout: 20000, maximumAge: 600000 });
+  });
+}
+$("loc").onclick = async () => {
+  if (here) { here = null; localStorage.removeItem("here"); return loc(); }
+  const ok = await findMe();
+  if (ok !== true) $("loc").title = "Couldn't get your location: " + ok;
+};
+// "detect my location", "from here", "near me"... asks for the location first if we don't have it yet
+const MINE = /\b(my (location|place|position|city|town|area)|where (i am|am i)|near me|from here|around here|detect (my|me))\b/i;
+function skyCard(s, place) {
+  const card = el("section", "sky");
+  if (s.error) {
+    card.append(el("h3", "err", "The sky calculator could not run"), el("p", "", s.error));
+    return card;
+  }
+  const { lat, lon } = s.location;
+  card.append(el("h3", "", "Worked out by the sky calculator"),
+    el("p", "", `${place ? place + " · " : ""}${Math.abs(lat)}° ${lat < 0 ? "S" : "N"}, ${Math.abs(lon)}° ${lon < 0 ? "W" : "E"} · ${s.local_time} · ${s.timezone}`),
+    el("p", "", `Sky: ${s.sun.state} · Moon: ${s.moon.phase}, ${s.moon.illumination_pct}% lit, ` +
+      (s.moon.above_horizon ? `${s.moon.altitude_deg}° up in the ${s.moon.direction}` : "below the horizon")));
+  const t = el("table"), h = el("tr");
+  ["Planet", "Visible then", "Height", "Direction", "Best time that night"].forEach(x => h.append(el("th", "", x)));
+  t.append(h);
+  for (const p of s.planets) {
+    const r = el("tr", p.visible ? "up" : "");
+    [p.name, p.visible ? "Yes" : "No", p.altitude_deg < 0 ? "below horizon" : p.altitude_deg + "°", p.direction,
+     p.best_time_tonight].forEach(x => r.append(el("td", "", x)));
+    t.append(r);
+  }
+  card.append(t, el("p", "note", "Counted as visible when the planet is at least 10° up (Mercury 5°) and the sky is dark enough."));
+  return card;
+}
+function start() {
+  if (running) running.abort();
+  chat = [];
+  const s = el("div"), g = el("div");
+  s.id = "start"; g.id = "asks";
+  for (const q of ASKS) { const b = el("button", "ask", q); b.type = "button"; b.onclick = () => ask(q); g.append(b); }
+  s.append(el("h2", "", "Ask about astronomy, or what's in your sky"),
+           el("p", "", "Name a place, or it uses your location. Positions are calculated, not guessed."), g);
+  $("log").replaceChildren(s);
+  $("q").focus();
+}
+async function ask(q) {
+  if (running || !(q = q.trim())) return;
+  if (sent.at(-1) !== q) sent.push(q);
+  back = 0;
+  if (!here && MINE.test(q)) {
+    const ok = await findMe();
+    if (ok !== true) {  // never answer for Kolkata when they asked about where they are
+      $("start")?.remove();
+      $("log").append(el("div", "user", q), el("div", "bot", "I couldn't get your location: " + ok +
+        " Or just name your town, like: Can I see Saturn from Pune tonight?"));
+      return;
+    }
+  }
+  const ctl = running = new AbortController(), log = $("log"), scroller = log.parentElement;
+  $("start")?.remove();
+  $("q").value = ""; $("send").textContent = "Stop";
+  const bot = el("div", "bot wait"), meta = el("div", "meta");
+  log.append(el("div", "user", q), bot, meta);
+  scroller.scrollTop = scroller.scrollHeight;
+  const turn = { role: "user", content: q };
+  let text = "", sky = false, done = false, wiki = [], miss = "";
+  const fail = (m, err = true) => { bot.classList.remove("wait"); meta.classList.toggle("err", err); meta.textContent = m; };
+  const handle = ev => {
+    const follow = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+    if (ev.text) { text += ev.text; bot.classList.remove("wait"); showText(bot, text); }
+    if (ev.sky) { sky = true; bot.before(skyCard(ev.sky, ev.place)); }
+    if (ev.wiki) wiki = ev.wiki;
+    if (ev.wiki_failed) miss = ev.wiki_failed === "unreachable" ? "Wikipedia unreachable, answered offline" : "Wikipedia had nothing on this, answered offline";
+    if (ev.error) fail("Something went wrong: " + ev.error);
+    if (ev.done) {
+      done = true;
+      chat.push(turn, ...ev.messages);
+      const parts = [];
+      if (wiki.length) {
+        parts.push("Used Wikipedia (online): ");
+        wiki.forEach((w, i) => {
+          const a = el("a", "", w.title);
+          if (w.url.startsWith("https://en.wikipedia.org/")) { a.href = w.url; a.target = "_blank"; a.rel = "noopener"; }
+          parts.push(...(i ? [", "] : []), a);
+        });
+      } else parts.push(miss || (ev.calc_off ? "Calculator off: the model's own guess" : ev.fixed ? "Fixed reply: no offline data for this" :
+        sky ? "Used the sky calculator" : "From the model's training, not looked up"));
+      if (ev.tok_s) parts.push(` · ${ev.tok_s} tokens per second`);
+      meta.replaceChildren(...parts);
+    }
+    if (follow) scroller.scrollTop = scroller.scrollHeight;
+  };
+  try {
+    const res = await fetch("/chat", { method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [...chat, turn], here, online, calculator }) });
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let buf = "", r; !(r = await reader.read()).done;) {
+      const lines = (buf + r.value).split("\n");
+      buf = lines.pop();
+      lines.filter(Boolean).forEach(l => handle(JSON.parse(l)));
+    }
+    if (!done && !meta.textContent) fail("The answer was cut off. Ask again.");
+  } catch (e) {
+    ctl.signal.aborted ? fail("Stopped", false) : fail("Can't reach AstroSLM. Is app/serve.py still running?");
+  }
+  // on a phone, focusing the box pops the keyboard up over the answer
+  if (running === ctl) { running = null; $("send").textContent = "Ask"; if (matchMedia("(pointer:fine)").matches) $("q").focus(); }
+}
+$("form").onsubmit = e => { e.preventDefault(); running ? running.abort() : ask($("q").value); };
+$("q").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!running) ask($("q").value); }
+  // Up/Down walk through earlier questions, like a terminal, but only while the box is empty or shows one unedited
+  else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && sent.length) {
+    const box = $("q");
+    if (!box.value) back = 0;
+    if (box.value === (back ? sent[sent.length - back] : "")) {
+      e.preventDefault();
+      back = Math.max(0, Math.min(sent.length, back + (e.key === "ArrowUp" ? 1 : -1)));
+      box.value = back ? sent[sent.length - back] : "";
+    }
+  }
+};
+$("new").onclick = start;
+addEventListener("online", net); addEventListener("offline", net);
+net(); loc(); start();
+</script>
+</body>
+</html>
