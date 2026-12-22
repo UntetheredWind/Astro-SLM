@@ -1,0 +1,15 @@
+.env
+.venv/
+data/raw/
+models/
+out/
+__pycache__/
+*.gguf
+*.safetensors
+.DS_Store
+
+# kept private
+DEMO-DAY.md
+PLAN.md
+ppt/
+data/qa_raw.jsonl

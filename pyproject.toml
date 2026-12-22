@@ -1,0 +1,9 @@
+[project]
+name = "astro-slm"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "mwparserfromhell>=0.7.3",
+    "skyfield>=1.55",
+    "tzdata>=2026.6 ; sys_platform == 'win32'",
+]
